@@ -1,0 +1,108 @@
+-- =======================
+--  USERS (Quiz Creators)
+-- =======================
+CREATE TABLE users (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    email VARCHAR(150) UNIQUE NOT NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    bio TEXT,
+    profile_pic VARCHAR(255),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- =======================
+--  QUIZZES
+-- =======================
+CREATE TABLE quizzes (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    title VARCHAR(255) NOT NULL,
+    description TEXT,
+    start_time DATETIME,
+    end_time DATETIME,
+    duration_minutes INT,
+    password VARCHAR(255),
+    is_public BOOLEAN DEFAULT TRUE,
+
+    -- NEW: control when answers are shown
+    answer_visibility ENUM(
+        'immediate',         -- right after submitting
+        'after_end',         -- after quiz end_time
+        'specific_time',     -- after a specific datetime
+        'never'              -- do not show correct answers
+    ) DEFAULT 'never',
+
+    answer_release_time DATETIME NULL,  -- only used when answer_visibility = 'specific_time'
+
+    -- NEW: control when leaderboard is shown
+    leaderboard_visibility ENUM(
+        'always',            -- visible anytime
+        'immediate',         -- right after submitting
+        'after_end',         -- after quiz end_time
+        'specific_time',     -- after a specific datetime
+        'never'              -- do not show leaderboard
+    ) DEFAULT 'never',
+
+    leaderboard_release_time DATETIME NULL, -- only used when leaderboard_visibility = 'specific_time'
+
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id)
+);
+
+-- =======================
+--  QUESTIONS
+-- =======================
+CREATE TABLE questions (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    quiz_id INT NOT NULL,
+    question_text TEXT NOT NULL,
+    question_type ENUM('mcq','text') DEFAULT 'mcq',
+    points INT DEFAULT 1,
+    FOREIGN KEY (quiz_id) REFERENCES quizzes(id)
+);
+
+-- =======================
+--  OPTIONS (MCQ)
+-- =======================
+CREATE TABLE options (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    question_id INT NOT NULL,
+    option_text TEXT NOT NULL,
+    is_correct BOOLEAN DEFAULT FALSE,
+    FOREIGN KEY (question_id) REFERENCES questions(id)
+);
+
+-- =======================
+--  PARTICIPANTS (Attempts)
+-- =======================
+CREATE TABLE participants (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    quiz_id INT NOT NULL,
+    name VARCHAR(100),
+    email VARCHAR(150),
+    photo VARCHAR(255),
+    attempt_number INT DEFAULT 1,
+    started_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    finished_at TIMESTAMP NULL,
+    score_obtained INT DEFAULT 0,
+    total_score INT DEFAULT 0,
+    FOREIGN KEY (quiz_id) REFERENCES quizzes(id)
+);
+
+-- =======================
+--  RESPONSES
+-- =======================
+CREATE TABLE responses (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    participant_id INT NOT NULL,
+    question_id INT NOT NULL,
+    selected_option_id INT,
+    text_answer TEXT,
+    answered_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    is_correct BOOLEAN DEFAULT NULL,
+    points_awarded INT DEFAULT 0,
+    FOREIGN KEY (participant_id) REFERENCES participants(id),
+    FOREIGN KEY (question_id) REFERENCES questions(id),
+    FOREIGN KEY (selected_option_id) REFERENCES options(id)
+);
